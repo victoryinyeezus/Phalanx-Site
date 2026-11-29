@@ -326,5 +326,11 @@ test('thanks.html tells buyers to save the key and offers a text-file download',
   // v0.1.100+ says Unlock; older builds say Unlock Gmail — same button.
   assert.match(ready, /Paste it and click Unlock \(older versions say Unlock Gmail — same button\)\./);
   assert.ok(doc.getElementById('stepConnect'), 'per-license Connect step');
-  assert.ok(doc.getElementById('allKeysText'), 'keys-only node for Copy-all clipboard fallback');
+  const allKeysText = doc.getElementById('allKeysText');
+  assert.ok(allKeysText, 'keys-only node for Copy-all clipboard fallback');
+  assert.equal(allKeysText.getAttribute('aria-hidden'), 'true');
+  assert.match(html, /getElementById\('allKeysText'\)\.textContent = allKeys\.join\('\\n'\)/);
+  assert.match(html, /copy\(allKeys\.join\('\\n'\), this, document\.getElementById\('allKeysText'\)\)/);
+  assert.match(html, /#allKeysText \{ white-space:pre; \}/);
+  assert.match(html, /Press Cmd\/Ctrl\+C to copy/);
 });
