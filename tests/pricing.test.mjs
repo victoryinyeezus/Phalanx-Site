@@ -316,9 +316,10 @@ test('thanks.html tells buyers to save the key and offers a text-file download',
   const html = read('thanks.html');
   const doc = parse(html, 'thanks.html');
   const ready = squash(doc.getElementById('ready').textContent);
-  assert.match(ready, /Save your key now — we don't email it/);
+  assert.match(ready, /Save your key now\. It's also emailed to your checkout address\./);
+  assert.doesNotMatch(html, /don't email/);
   assert.match(ready, /Download key as a text file/);
-  assert.match(ready, /Lost your key\? Email support@inboxocd\.com with your receipt/);
+  assert.match(squash(doc.getElementById('lost').textContent), /Lost your key\? Enter the email you used at checkout/);
   assert.match(ready, /Bookmark this page to see it again/);
   assert.ok(doc.getElementById('downloadKey'), 'download-key button');
   assert.match(html, /createObjectURL/);
@@ -333,4 +334,46 @@ test('thanks.html tells buyers to save the key and offers a text-file download',
   assert.match(html, /copy\(allKeys\.join\('\\n'\), this, document\.getElementById\('allKeysText'\)\)/);
   assert.match(html, /#allKeysText \{ white-space:pre; \}/);
   assert.match(html, /Press Cmd\/Ctrl\+C to copy/);
+});
+
+// Runs thanks.html's script with no session id (the "missing" state) against
+// stand-in elements, then submits the lost-key form.
+async function submitLostKey(respond) {
+  const html = read('thanks.html');
+  const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
+  const elements = {};
+  const el = (id) => elements[id] ??= {
+    hidden: true, textContent: '', value: ' buyer@example.com ', listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+  };
+  const calls = [];
+  createRequire(import.meta.url)('node:vm').runInNewContext(script, {
+    document: { getElementById: el },
+    location: { search: '' },
+    URLSearchParams,
+    fetch: async (url, init) => { calls.push({ url, init }); return respond(); },
+  });
+  let prevented = false;
+  el('lostForm').listeners.submit({ preventDefault: () => { prevented = true; } });
+  await new Promise((resolve) => setImmediate(resolve));
+  return { el, calls, prevented };
+}
+
+test('thanks.html lost-key form posts the address to /license/resend', async () => {
+  const { el, calls, prevented } = await submitLostKey(() => ({ ok: true }));
+  assert.ok(prevented);
+  assert.equal(el('lost').hidden, false);
+  assert.equal(calls[0].url, 'https://api.inboxocd.com/license/resend');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { email: 'buyer@example.com' });
+  assert.match(el('lostStatus').textContent, /^If that address was used to buy a license/);
+  assert.equal(el('lostSend').disabled, false);
+  assert.doesNotMatch(read('thanks.html'), /innerHTML/);
+});
+
+test('thanks.html lost-key form shows the server message, or a fallback', async () => {
+  const limited = await submitLostKey(() => ({ ok: false, json: async () => ({ message: 'Try again in an hour.' }) }));
+  assert.equal(limited.el('lostStatus').textContent, 'Try again in an hour.');
+  const offline = await submitLostKey(() => { throw new Error('offline'); });
+  assert.match(offline.el('lostStatus').textContent, /support@inboxocd\.com/);
 });
