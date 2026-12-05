@@ -32,6 +32,9 @@
     .save-note p { margin-bottom:10px; }
     .save-note .row { justify-content:flex-start; margin:8px 0 10px; }
     .hint { font-size:0.9rem; }
+    #lost { margin-top:28px; }
+    #lostForm { display:flex; gap:10px; flex-wrap:wrap; }
+    #lostEmail { flex:1; min-width:14em; font:inherit; color:var(--text); background:transparent; border:1px solid var(--border); border-radius:8px; padding:9px 12px; }
     ol.keys { margin:18px 0 12px 0; padding:0; list-style:none; counter-reset:seat; }
     ol.keys li { counter-increment:seat; display:flex; align-items:center; gap:10px; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
     ol.keys li::before { content:counter(seat) "."; color:var(--muted); min-width:1.6em; text-align:right; }
@@ -77,11 +80,10 @@
           <li id="stepConnect"></li>
         </ol>
         <div class="save-note">
-          <p id="saveLine"><strong>Save your key now — we don't email it.</strong> Bookmark this page to see it again.</p>
+          <p id="saveLine"><strong>Save your key now.</strong> It's also emailed to your checkout address. Bookmark this page to see it again.</p>
           <div class="row">
             <button type="button" class="btn secondary" id="downloadKey">Download key as a text file</button>
           </div>
-          <p class="hint">Lost your key? Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> with your receipt.</p>
         </div>
         <div class="row" id="download">
           <a class="btn secondary" href="https://github.com/victoryinyeezus/inbox-ocd-releases/releases/download/v0.1.108/Inbox.OCD_0.1.108_aarch64.dmg">Download for Mac</a>
@@ -101,11 +103,20 @@
       </div>
       <div id="missing" hidden>
         <h1>We couldn't find that purchase</h1>
-        <p>We couldn't find that purchase. Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> with your receipt.</p>
+        <p>Lost your key? Use the form below. Still stuck? Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a>.</p>
       </div>
       <div id="slow" hidden>
         <h1>Still processing</h1>
         <p>Your payment went through but the key isn't ready yet. Refresh this page in a minute. If it still doesn't show, email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> with your receipt.</p>
+      </div>
+      <div id="lost" class="save-note" hidden>
+        <p><strong>Lost your key?</strong> Enter the email you used at checkout and we'll send it there.</p>
+        <form id="lostForm" method="post">
+          <label class="visually-hidden" for="lostEmail">Checkout email</label>
+          <input type="email" id="lostEmail" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+          <button type="submit" class="btn secondary" id="lostSend">Email my key</button>
+        </form>
+        <p class="hint" id="lostStatus" role="status"></p>
       </div>
     </div>
     <footer>Inbox OCD · <a href="index.html">Home</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></footer>
@@ -116,7 +127,34 @@
       var sessionId = new URLSearchParams(location.search).get('session_id') || '';
       function show(id) {
         ['waiting', 'ready', 'upgraded', 'missing', 'slow'].forEach(function (x) { document.getElementById(x).hidden = x !== id; });
+        document.getElementById('lost').hidden = id !== 'ready' && id !== 'missing';
       }
+      // Set up before the early returns below: "missing" needs the form too.
+      // text/plain keeps this a simple cross-origin request (no preflight).
+      document.getElementById('lostForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var button = document.getElementById('lostSend');
+        var status = document.getElementById('lostStatus');
+        var failed = "We couldn't send that. Please try again, or email support@inboxocd.com.";
+        button.disabled = true;
+        status.textContent = 'Sending…';
+        fetch('https://api.inboxocd.com/license/resend', {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ email: document.getElementById('lostEmail').value.trim() })
+        }).then(function (r) {
+          if (r.ok) {
+            status.textContent = "If that address was used to buy a license, we've emailed the key there. Check your spam folder too.";
+            return;
+          }
+          return r.json().then(function (body) { status.textContent = (body && body.message) || failed; });
+        }).catch(function () {
+          status.textContent = failed;
+        }).then(function () {
+          button.disabled = false;
+        });
+      });
       // An "add Gmail" purchase upgrades the existing key; there's no new key to show.
       if (new URLSearchParams(location.search).get('upgrade') === '1') { show('upgraded'); return; }
       if (!/^cs_[A-Za-z0-9_]{1,250}$/.test(sessionId)) { show('missing'); return; }
@@ -179,12 +217,12 @@
         var line = document.getElementById('saveLine');
         line.textContent = '';
         var strong = document.createElement('strong');
-        strong.textContent = plural
-          ? "Save your keys now — we don't email them."
-          : "Save your key now — we don't email it.";
+        strong.textContent = plural ? 'Save your keys now.' : 'Save your key now.';
         line.appendChild(strong);
         line.appendChild(document.createTextNode(
-          plural ? ' Bookmark this page to see them again.' : ' Bookmark this page to see it again.'
+          plural
+            ? " They're also emailed to your checkout address. Bookmark this page to see them again."
+            : " It's also emailed to your checkout address. Bookmark this page to see it again."
         ));
       }
 
