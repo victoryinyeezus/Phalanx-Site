@@ -1,0 +1,24 @@
+# After Cloudflare Pages deploys from main, tell IndexNow about sitemap URLs.
+# Failures here must not fail the site deploy (continue-on-error + script exits 0).
+name: indexnow
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      # Give Cloudflare Pages a moment to publish the push before Bing fetches.
+      - name: Wait for Pages publish
+        run: sleep 90
+        continue-on-error: true
+      - name: Submit sitemap URLs to IndexNow
+        run: python3 .github/scripts/indexnow.py
+        continue-on-error: true
