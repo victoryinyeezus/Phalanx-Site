@@ -24,6 +24,25 @@ test('the sitemap lists real pages', () => {
   for (const name of SITEMAP) assert.ok(PAGES.includes(name), name + ' exists');
 });
 
+test('every sitemap page has a self-referencing canonical matching the sitemap loc', () => {
+  const locs = [...read('sitemap.xml').matchAll(/<loc>(https:\/\/inboxocd\.com[^<]*)<\/loc>/g)].map((m) => m[1]);
+  for (const loc of locs) {
+    const name = loc === 'https://inboxocd.com/' ? 'index.html' : loc.replace('https://inboxocd.com/', '') + '.html';
+    const doc = parse(read(name), name);
+    const link = doc.querySelectorAll('link').find((el) => el.getAttribute('rel') === 'canonical');
+    assert.ok(link, name + ' has <link rel="canonical">');
+    assert.equal(link.getAttribute('href'), loc, name + ' canonical matches sitemap');
+  }
+});
+
+test('IndexNow key file is 32 hex chars and matches its contents', () => {
+  const keys = readdirSync(ROOT).filter((f) => /^[0-9a-f]{32}\.txt$/.test(f));
+  assert.equal(keys.length, 1, 'exactly one IndexNow key file at the site root');
+  const name = keys[0];
+  assert.equal(read(name).trim(), name.slice(0, 32));
+  assert.match(read('_headers'), new RegExp('/' + name + '\\n\\s+Content-Type: text/plain'));
+});
+
 test('every sitemap page has a 110 to 155 character meta description', () => {
   for (const name of SITEMAP) {
     const doc = parse(read(name), name);
