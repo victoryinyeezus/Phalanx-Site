@@ -217,7 +217,7 @@ test('iPhone pages show no license price, no pricing link and skip pricing.js', 
     const doc = parse(html, name);
     assert.equal(doc.querySelector('script[src=pricing.js]'), null, name);
     assert.equal(doc.querySelectorAll('[data-price]').length + doc.querySelectorAll('[data-price-regular]').length + doc.querySelectorAll('[data-price-launch]').length, 0, name);
-    for (const a of doc.querySelectorAll('a')) assert.doesNotMatch(a.href, /#pricing|upgrade\.html|buy\.stripe\.com/, name);
+    for (const a of doc.querySelectorAll('a')) assert.doesNotMatch(a.href, /#pricing|\/upgrade|buy\.stripe\.com/, name);
     for (const now of [BEFORE, AFTER]) assert.doesNotMatch(seen(load(name, now)), /\$\d/, name);
     for (const s of doc.querySelectorAll('script[type=application/ld+json]')) assert.doesNotMatch(s.textContent, /\$\d/, name);
   }
@@ -282,8 +282,8 @@ test('price cards say who they are for, the trial, and who sells', () => {
   const trust = squash(doc.getElementById('trustLine').textContent);
   assert.match(trust, /Sold by Inbox OCD\. Payments are processed by Stripe\./);
   assert.match(trust, /support@inboxocd\.com/);
-  assert.ok(doc.getElementById('trustLine').querySelectorAll('a').some((a) => a.href === 'terms.html'));
-  assert.ok(doc.getElementById('trustLine').querySelectorAll('a').some((a) => a.href === 'terms.html#refunds' && /14-day full refund/.test(a.textContent)));
+  assert.ok(doc.getElementById('trustLine').querySelectorAll('a').some((a) => a.href === '/terms'));
+  assert.ok(doc.getElementById('trustLine').querySelectorAll('a').some((a) => a.href === '/terms#refunds' && /14-day full refund/.test(a.textContent)));
 });
 
 test('every refund promise says 14 days, a full refund, and to email support', () => {
@@ -306,7 +306,7 @@ test('every refund promise says 14 days, a full refund, and to email support', (
       assert.match(sentence, PROMISE, name + ': ' + sentence);
       assert.match(sentence, /support@inboxocd\.com/, name + ': ' + sentence);
     }
-    if (/14-day full refund/.test(text)) assert.ok(doc.querySelectorAll('a').some((a) => a.href === 'terms.html#refunds'), name);
+    if (/14-day full refund/.test(text)) assert.ok(doc.querySelectorAll('a').some((a) => a.href === '/terms#refunds'), name);
   }
 });
 
