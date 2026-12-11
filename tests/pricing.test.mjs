@@ -29,7 +29,7 @@ const PRICED = [
   'index.html', 'upgrade.html', 'outlook-storage-full.html', 'outlook-full-after-deleting.html',
   'outlook-cant-send-receive-storage-full.html', 'hotmail-full.html',
   'delete-old-emails-outlook.html', 'outlook-emails-by-sender.html', 'unsubscribe-outlook.html',
-  'clean-email-alternative.html',
+  'clean-email-alternative.html', 'unroll-me-alternative.html',
 ];
 
 function load(name, now, search = '') {
