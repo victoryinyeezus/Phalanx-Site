@@ -80,7 +80,7 @@
           <li id="stepConnect"></li>
         </ol>
         <div class="save-note">
-          <p id="saveLine"><strong>Save your key now.</strong> It's also emailed to your checkout address. Bookmark this page to see it again.</p>
+          <p id="saveLine"><strong>Copy your key and save it now.</strong> We also email it to the address you used at checkout. If you don't see it in a few minutes, check your Junk or Spam folder.</p>
           <div class="row">
             <button type="button" class="btn secondary" id="downloadKey">Download key as a text file</button>
           </div>
@@ -217,12 +217,14 @@
         var line = document.getElementById('saveLine');
         line.textContent = '';
         var strong = document.createElement('strong');
-        strong.textContent = plural ? 'Save your keys now.' : 'Save your key now.';
+        strong.textContent = plural
+          ? 'Copy your keys and save them now.'
+          : 'Copy your key and save it now.';
         line.appendChild(strong);
         line.appendChild(document.createTextNode(
           plural
-            ? " They're also emailed to your checkout address. Bookmark this page to see them again."
-            : " It's also emailed to your checkout address. Bookmark this page to see it again."
+            ? " We also email them to the address you used at checkout. If you don't see them in a few minutes, check your Junk or Spam folder."
+            : " We also email it to the address you used at checkout. If you don't see it in a few minutes, check your Junk or Spam folder."
         ));
       }
 

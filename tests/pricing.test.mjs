@@ -316,11 +316,13 @@ test('thanks.html tells buyers to save the key and offers a text-file download',
   const html = read('thanks.html');
   const doc = parse(html, 'thanks.html');
   const ready = squash(doc.getElementById('ready').textContent);
-  assert.match(ready, /Save your key now\. It's also emailed to your checkout address\./);
+  assert.match(ready, /Copy your key and save it now\. We also email it to the address you used at checkout\. If you don't see it in a few minutes, check your Junk or Spam folder\./);
   assert.doesNotMatch(html, /don't email/);
+  assert.doesNotMatch(ready, /It's also emailed|Bookmark this page/);
+  assert.match(html, /Copy your keys and save them now\./);
+  assert.match(html, /We also email them to the address you used at checkout/);
   assert.match(ready, /Download key as a text file/);
   assert.match(squash(doc.getElementById('lost').textContent), /Lost your key\? Enter the email you used at checkout/);
-  assert.match(ready, /Bookmark this page to see it again/);
   assert.ok(doc.getElementById('downloadKey'), 'download-key button');
   assert.match(html, /createObjectURL/);
   assert.match(ready, /Settings → Plan → Enter license key/);
