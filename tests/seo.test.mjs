@@ -77,3 +77,18 @@ test('every image has alt text', () => {
     }
   }
 });
+
+test('security.txt has a contact and an unexpired Expires, served as text/plain', () => {
+  const txt = read('.well-known/security.txt');
+  assert.match(txt, /^Contact: mailto:support@inboxocd\.com$/m);
+  const expires = txt.match(/^Expires: (\S+)$/m);
+  assert.ok(expires, 'security.txt has an Expires field');
+  assert.ok(new Date(expires[1]) > new Date(), 'security.txt Expires is in the future; bump it');
+  assert.match(read('_headers'), /\/\.well-known\/security\.txt\n\s+Content-Type: text\/plain/);
+});
+
+test('every _headers line fits Cloudflare Pages\' 2,000 character limit', () => {
+  read('_headers').split('\n').forEach((line, i) => {
+    assert.ok(line.length <= 2000, '_headers line ' + (i + 1) + ' is ' + line.length + ' characters');
+  });
+});

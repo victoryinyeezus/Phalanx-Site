@@ -16,6 +16,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 INLINE = re.compile(r"<(script|style)(\s[^>]*)?>(.*?)</\1>", re.S | re.I)
+DATA_BLOCK = re.compile(r"""\btype\s*=\s*["']?application/(ld\+)?json""", re.I)
+# Cloudflare Pages ignores any _headers line longer than this, whole line
+# included. The CSP line went over it once and stopped being served.
+MAX_LINE = 2000
 
 
 def inline_hashes():
@@ -23,6 +27,10 @@ def inline_hashes():
     for page in sorted(ROOT.glob("*.html")):
         for tag, attrs, body in INLINE.findall(page.read_text(encoding="utf-8")):
             if tag.lower() == "script" and attrs and "src=" in attrs:
+                continue
+            # JSON-LD and other data blocks never run, so the CSP does not
+            # apply to them. Hashing them only made the CSP line longer.
+            if tag.lower() == "script" and attrs and DATA_BLOCK.search(attrs):
                 continue
             digest = hashlib.sha256(body.encode("utf-8")).digest()
             hashes[tag.lower()].add("'sha256-%s'" % base64.b64encode(digest).decode())
@@ -32,11 +40,24 @@ def inline_hashes():
 
 
 def plain_text_paths():
-    """Root .txt files (robots.txt, IndexNow key) served as text/plain."""
+    """Root and .well-known .txt files (robots.txt, IndexNow key, security.txt)
+    served as text/plain."""
     paths = []
-    for path in sorted(ROOT.glob("*.txt")):
-        paths.extend(["/" + path.name, "  Content-Type: text/plain; charset=utf-8", ""])
+    files = sorted(ROOT.glob("*.txt")) + sorted((ROOT / ".well-known").glob("*.txt"))
+    for path in files:
+        url = "/" + path.relative_to(ROOT).as_posix()
+        paths.extend([url, "  Content-Type: text/plain; charset=utf-8", ""])
     return paths
+
+
+def check_line_lengths(text):
+    for number, line in enumerate(text.split("\n"), 1):
+        if len(line) > MAX_LINE:
+            sys.exit(
+                "_headers line %d is %d characters; Cloudflare Pages ignores lines over %d. "
+                "Cut inline <script>/<style> blocks (move them to files) to shorten the CSP."
+                % (number, len(line), MAX_LINE)
+            )
 
 
 def render():
@@ -89,6 +110,7 @@ def render():
 def main():
     out = ROOT / "_headers"
     text = render()
+    check_line_lengths(text)
     if "--check" in sys.argv:
         if not out.exists() or out.read_text(encoding="utf-8") != text:
             sys.exit("_headers is out of date: run python3 .github/scripts/build_headers.py")
