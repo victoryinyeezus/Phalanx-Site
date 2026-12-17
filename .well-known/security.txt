@@ -1,0 +1,8 @@
+# Inbox OCD security contact (RFC 9116).
+# To report a security problem in the Inbox OCD apps, inboxocd.com or
+# api.inboxocd.com, email the contact below with steps to reproduce,
+# and please give us time to fix it before making it public.
+Contact: mailto:support@inboxocd.com
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://inboxocd.com/.well-known/security.txt
