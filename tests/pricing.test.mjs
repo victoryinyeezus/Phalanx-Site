@@ -21,8 +21,8 @@ const STRIPE_CODES_EXPIRE = Date.parse('2027-01-24T05:03:00Z');
 const LATER = Date.UTC(2027, 5, 1);
 
 const PAGES = readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
-// Pages about the iPhone app. The iPhone app sells nothing, so these pages
-// show no license price, no pricing link and don't load pricing.js.
+// Pages about the iPhone app. Its only purchase is Pro, priced by the App
+// Store, so these pages show no price, no pricing link and don't load pricing.js.
 const IPHONE = PAGES.filter((f) => /iphone/i.test(f));
 // Pages that show an individual license price.
 const PRICED = [
@@ -183,6 +183,8 @@ test('the same iPhone, Mac and Gmail wording on every page that has it', () => {
       if (/apps\.apple\.com/.test(a.href)) assert.equal(a.href, STORE, name);
     }
     if (html.includes(STORE)) assert.match(text, /free on the App Store/, name + ' says the iPhone app is free on the App Store');
+    // The iPhone app sells Pro through the App Store.
+    assert.doesNotMatch(html, /no in-app purchases|does not sell anything/i, name);
     assert.doesNotMatch(text, /macOS 11\+/, name);
     for (const m of text.matchAll(/Apple silicon \(M1 or newer\)[^.]*/g)) assert.match(m[0], /macOS 11 or later/, name);
     if (/\$59 for Standard/.test(text)) assert.match(text, /only a limited number of Gmail accounts can connect for now/, name);
