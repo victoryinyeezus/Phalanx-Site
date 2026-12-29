@@ -5,17 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inbox OCD for your office</title>
   <link rel="canonical" href="https://inboxocd.com/business">
-  <meta name="description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a 5 seat minimum.">
+  <meta name="description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a lower price from 5 seats.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://inboxocd.com/business">
   <meta property="og:title" content="Inbox OCD for your office">
-  <meta property="og:description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a 5 seat minimum.">
+  <meta property="og:description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a lower price from 5 seats.">
   <meta property="og:image" content="https://inboxocd.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Inbox OCD for your office">
-  <meta name="twitter:description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a 5 seat minimum.">
+  <meta name="twitter:description" content="Fast email sorting for the whole office, on each person's own computer. One-time seats for Outlook or for Gmail + Outlook, with a lower price from 5 seats.">
   <meta name="twitter:image" content="https://inboxocd.com/og-image.png">
   <link rel="icon" href="favicon.ico">
   <style>
@@ -41,6 +41,8 @@
     .plan .price { font-size:2rem; font-weight:700; color:var(--text); }
     .plan .per { color:var(--muted); font-size:0.9rem; }
     .plan p { margin:8px 0 18px; flex:1; }
+    .buy + .buy { margin-top:10px; }
+    .plan .seats { flex:none; margin:8px 0 0; font-size:0.95rem; }
     .buy { display:block; text-align:center; background:var(--accent); color:#06121f; font-weight:700; padding:12px 18px; border-radius:8px; text-decoration:none; }
     form { display:grid; gap:12px; margin-top:14px; max-width:520px; }
     label { color:var(--text); font-size:0.95rem; display:grid; gap:4px; }
@@ -60,19 +62,26 @@
     <h1>Fast email sorting for the whole office, without sending your email anywhere.</h1>
     <p class="lead">Inbox OCD runs on each person's own Mac or Windows computer. Set up label rules once and it keeps sorting new mail into the right place, so people spend their day on the work, not the inbox.</p>
 
-    <div class="plans">
+    <div class="plans" id="seats">
       <div class="plan">
         <h3>Outlook / Microsoft 365</h3>
-        <div><span class="price">$20</span> <span class="per">per seat</span></div>
-        <p>5 to 100 seats.</p>
-        <a class="buy" href="https://buy.stripe.com/6oU6oH91W7EC6pmfNf5sA06">Buy Outlook seats</a>
+        <p class="seats">1 to 4 seats</p>
+        <div><span class="price" data-price>$19.99</span> <span class="per">per seat</span></div>
+        <p class="seats">5 to 100 seats</p>
+        <div><span class="price">$14.99</span> <span class="per">per seat</span></div>
+        <p>From 5 seats, every seat in the order is $14.99.</p>
+        <a class="buy" id="buyOutlookFew" href="#salesForm">Buy 1 to 4 Outlook seats</a>
+        <a class="buy" id="buyOutlookMany" href="#salesForm">Buy 5 or more Outlook seats</a>
       </div>
       <div class="plan">
         <h3>Gmail + Outlook</h3>
-        <div><span class="price">$45</span> <span class="per">per seat</span></div>
-        <p>5 to 20 seats.</p>
+        <p class="seats">1 to 4 seats</p>
+        <div><span class="price" data-price>$19.99</span> <span class="per">per seat</span></div>
+        <p class="seats">5 to 20 seats</p>
+        <div><span class="price">$14.99</span> <span class="per">per seat</span></div>
         <p>Google is still reviewing Inbox OCD, so only a limited number of Gmail accounts can connect for now, and work Google accounts are often blocked until the review is done. <a href="/gmail-setup">How connecting Gmail works</a>. Not sure yours will connect? <a href="mailto:support@inboxocd.com">Ask us before you buy</a>.</p>
-        <a class="buy" href="https://buy.stripe.com/bJe5kD0vq8IGdRO0Sl5sA07">Buy Gmail + Outlook seats</a>
+        <a class="buy" id="buyGmailFew" href="#salesForm">Buy 1 to 4 Gmail + Outlook seats</a>
+        <a class="buy" id="buyGmailMany" href="#salesForm">Buy 5 or more Gmail + Outlook seats</a>
       </div>
     </div>
     <p>Pay once. You get one key per person, and each key works on up to 3 computers. Every key includes 12 months of updates, and the version you have keeps working after that. Not happy with it? Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> within 14 days of buying for a full refund. Prices are in US dollars, and sales tax is added at checkout where it applies.</p>
@@ -125,6 +134,7 @@
 
     <footer>Inbox OCD · <a href="/">Home</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> &middot; Guides: <a href="/outlook-storage-full">Outlook storage full</a> &middot; <a href="/delete-old-emails-outlook">Delete old emails</a> &middot; <a href="/clean-email-alternative">Pay-once email cleaner</a></footer>
   </div>
+  <script src="pricing.js"></script>
   <script>
     (function () {
       var form = document.getElementById('salesForm');

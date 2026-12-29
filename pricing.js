@@ -2,7 +2,8 @@
 // Every page that shows it loads this file and marks the spot with
 // data-price. The HTML holds the same number as text for readers without
 // JavaScript, and tests/pricing.test.mjs fails if the two drift apart.
-// Business seat prices are written in index.html and business.html.
+// Business: 1 to 4 seats cost this price each. The price from 5 seats
+// ($14.99) is written in index.html and business.html.
 (function (root) {
   'use strict';
 

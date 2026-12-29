@@ -20,7 +20,7 @@ const PAGES = readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
 const IPHONE = PAGES.filter((f) => /iphone/i.test(f));
 // Pages that show an individual license price.
 const PRICED = [
-  'index.html', 'upgrade.html', 'outlook-storage-full.html', 'outlook-full-after-deleting.html',
+  'index.html', 'business.html', 'upgrade.html', 'outlook-storage-full.html', 'outlook-full-after-deleting.html',
   'outlook-cant-send-receive-storage-full.html', 'hotmail-full.html',
   'delete-old-emails-outlook.html', 'outlook-emails-by-sender.html', 'unsubscribe-outlook.html',
   'clean-email-alternative.html', 'unroll-me-alternative.html', 'clean-up-outlook-inbox.html',
@@ -35,10 +35,11 @@ const squash = (s) => s.replace(/\s+/g, ' ');
 const seen = (doc) => squash(visibleText(doc.body));
 
 // Checkouts for prices we no longer offer: Outlook $25 and $19, Standard $59
-// and $39, Add Gmail $34 and $20.
+// and $39, Add Gmail $34 and $20, Business seats $20 and $45.
 const OLD_CHECKOUTS = [
   '3cI8wPfqkgb8aFCasV5sA02', '5kQbJ1emge3000YeJb5sA03', '9B65kD5PKaQOaFC58B5sA00',
   '00w7sLa608IGdROasV5sA01', 'fZu9ATguo7EC3daasV5sA04', 'aFa14n0vqbUSfZWeJb5sA05',
+  '6oU6oH91W7EC6pmfNf5sA06', 'bJe5kD0vq8IGdRO0Sl5sA07',
 ];
 
 test('pricing.js holds one price', () => {
@@ -68,12 +69,12 @@ test('every priced page loads pricing.js and shows the one price, with or withou
 
 test('no page states a license price by hand outside pricing.js markup', () => {
   // Prices in visible text must sit inside a data-price span, except
-  // Business seats ($20, $45) and other companies' prices in the comparison table.
+  // the Business price from 5 seats ($14.99) and other companies' prices in the comparison table.
   for (const name of PRICED) {
     const doc = parse(read(name), name);
     for (const el of doc.querySelectorAll('[data-price]')) el.textContent = '';
     const text = squash(visibleText(doc.body));
-    const left = (text.match(/\$\d+(\.\d+)?/g) || []).filter((p) => !['$20', '$45', '$10', '$30', '$4.54', '$9'].includes(p));
+    const left = (text.match(/\$\d+(\.\d+)?/g) || []).filter((p) => !['$14.99', '$10', '$30', '$4.54', '$9'].includes(p));
     assert.deepEqual(left, [], name);
   }
 });
@@ -127,10 +128,46 @@ test('home page: the desktop app\'s two plan links both land on the one card', (
   assert.ok(!load('index.html', NOW, '?plan=bogus').getElementById('planLicense').classList.contains('chosen'));
 });
 
-test('Business seat buttons still go to the Business checkouts', () => {
+// 1 to 4 seats cost the license price each; from 5, every seat costs $14.99.
+// The Worker (businessSeatCents in inbox-ocd-api/src/licenses.ts) refuses any other price.
+test('Business seats: the same two prices on the home page and the Business page', () => {
+  for (const name of ['index.html', 'business.html']) {
+    const text = seen(load(name, NOW));
+    assert.match(text, /1 to 4 seats \$19\.99 per seat/, name);
+    assert.match(text, /5 (or more|to 100) seats \$14\.99 per seat/, name);
+    assert.doesNotMatch(read(name), /\$20\b|\$45\b|seats? minimum/i, name);
+  }
+});
+
+test('home page: the Business card sends people to the Business page to pick seats', () => {
   const doc = load('index.html', NOW);
-  assert.equal(doc.getElementById('bizOutlook').href, 'https://buy.stripe.com/6oU6oH91W7EC6pmfNf5sA06');
-  assert.equal(doc.getElementById('bizGmail').href, 'https://buy.stripe.com/bJe5kD0vq8IGdRO0Sl5sA07');
+  assert.equal(doc.getElementById('bizSeats').href, '/business#seats');
+  assert.ok(parse(read('business.html'), 'business.html').getElementById('seats'));
+});
+
+const SEAT_BUTTONS = {
+  buyOutlookFew: 'Buy 1 to 4 Outlook seats',
+  buyGmailFew: 'Buy 1 to 4 Gmail + Outlook seats',
+  buyOutlookMany: 'Buy 5 or more Outlook seats',
+  buyGmailMany: 'Buy 5 or more Gmail + Outlook seats',
+};
+
+test('Business page: one button for each kind of seat at each price', () => {
+  const doc = load('business.html', NOW);
+  for (const [id, label] of Object.entries(SEAT_BUTTONS)) {
+    const button = doc.getElementById(id);
+    assert.ok(button, id);
+    assert.equal(squash(button.textContent), label);
+  }
+});
+
+// Until the owner says yes to the new Stripe links, the buttons open the
+// contact form. Put the four links in, then drop the todo.
+test('Business page: every seat button opens its own Stripe checkout', { todo: 'needs the four new Stripe links' }, () => {
+  const doc = load('business.html', NOW);
+  const links = Object.keys(SEAT_BUTTONS).map((id) => doc.getElementById(id).href);
+  for (const href of links) assert.match(href, /^https:\/\/buy\.stripe\.com\/\w+$/);
+  assert.equal(new Set(links).size, links.length);
 });
 
 test('the Add Gmail page, which the desktop app links to, sells nothing and says who to email', () => {
@@ -328,7 +365,7 @@ test('thanks.html lost-key form shows the server message, or a fallback', async 
 // Google caps how many Gmail accounts can connect until its review is done,
 // and work accounts are often blocked, so Gmail seats can't be sold silently.
 test('Gmail seats say Google is still reviewing the app, next to the buy button', () => {
-  for (const [name, start, end] of [['business.html', 'Gmail + Outlook</h3>', 'Buy Gmail + Outlook seats'], ['index.html', '<h3>Business</h3>', 'Need more than 100 seats']]) {
+  for (const [name, start, end] of [['business.html', 'Gmail + Outlook</h3>', 'id="buyGmailFew"'], ['index.html', '<h3>Business</h3>', 'id="bizSeats"']]) {
     const page = readFileSync(new URL('../' + name, import.meta.url), 'utf8');
     const card = page.slice(page.indexOf(start), page.indexOf(end));
     assert.ok(card.length > start.length, name);
