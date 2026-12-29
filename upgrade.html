@@ -31,38 +31,13 @@
   <div class="wrap">
     <header><img src="icon-512.png" alt="Inbox OCD"><a href="/">Inbox OCD</a></header>
     <div class="card">
-      <div id="ok" hidden>
-        <h1>Add Gmail to your license</h1>
-        <p>Your Outlook license becomes a Standard license (Gmail + Outlook in one inbox). Same key, same 3 computers.</p>
-        <p><strong id="upgradePrice" data-price-regular="AddGmail">$34</strong> once, plus sales tax where it applies.</p>
-        <a class="btn" id="upgradeBuy" href="https://buy.stripe.com/fZu9ATguo7EC3daasV5sA04" data-ad-href="https://buy.stripe.com/aFa14n0vqbUSfZWeJb5sA05">Add Gmail</a>
-        <p>After paying, go back to Inbox OCD and open <strong>Settings → Plan</strong>. Gmail unlocks within a minute (or quit and reopen the app).</p>
-      </div>
-      <div id="bad" hidden>
-        <h1>Open this from the app</h1>
-        <p>Open Inbox OCD, go to <strong>Settings → Plan</strong> and click <strong>Add Gmail</strong>. That link tells us which license to upgrade.</p>
-      </div>
+      <h1>There's one license now</h1>
+      <p>Inbox OCD is <strong data-price>$19.99</strong> once, for Gmail + Outlook in one inbox. Add Gmail is no longer sold on its own.</p>
+      <p><strong>Already have an Outlook license?</strong> Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> from the address you used at checkout, and we'll help you with Gmail.</p>
+      <a class="btn" href="/#pricing">See the license</a>
     </div>
     <footer>Inbox OCD · <a href="/">Home</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>
   </div>
   <script src="pricing.js"></script>
-  <script>
-    // Prices, the APP20 code and the launch end date live in pricing.js.
-    (function () {
-      var P = window.InboxOCDPricing;
-      var license = new URLSearchParams(location.search).get('license') || '';
-      if (!/^lic_[0-9a-f]{24}$/.test(license)) { document.getElementById('bad').hidden = false; return; }
-      var buy = document.getElementById('upgradeBuy');
-      var launch = !!P && P.isLaunch();
-      // Full-price links take no codes, so the launch price uses the ad link.
-      var url = (launch ? buy.dataset.adHref : buy.href) + '?client_reference_id=' + encodeURIComponent(license);
-      if (launch) {
-        url += '&prefilled_promo_code=' + encodeURIComponent(P.codes.APP.AddGmail);
-        document.getElementById('upgradePrice').textContent = P.price('AddGmail') + ' (launch price, ends ' + P.launchEndText + ')';
-      }
-      buy.href = url;
-      document.getElementById('ok').hidden = false;
-    })();
-  </script>
 </body>
 </html>
