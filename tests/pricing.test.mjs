@@ -110,6 +110,15 @@ test('home page: one license card at $19.99 for Gmail and Outlook', () => {
   }
 });
 
+test('home page: the license card buys at the $19.99 checkout and still offers the trial', () => {
+  const doc = load('index.html', NOW, '?offer=IG');
+  const buy = doc.getElementById('buyLicense');
+  assert.ok(buy, 'buy button');
+  assert.equal(buy.href, 'https://buy.stripe.com/9B6dR9ba4f743dacB35sA08');
+  assert.equal(squash(buy.textContent), 'Buy Inbox OCD');
+  assert.ok(doc.getElementById('planLicense').querySelectorAll('a').some((l) => l.href === '#download'), 'trial link');
+});
+
 test('home page: the desktop app\'s two plan links both land on the one card', () => {
   for (const plan of ['standard', 'outlook', 'STANDARD']) {
     const doc = load('index.html', NOW, '?offer=APP&plan=' + plan);
