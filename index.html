@@ -26,26 +26,13 @@
     "operatingSystem": "macOS, Windows",
     "applicationCategory": "UtilitiesApplication",
     "url": "https://inboxocd.com",
-    "offers": [
-      {
-        "@type": "Offer",
-        "name": "Outlook-only",
-        "url": "https://inboxocd.com/#pricing",
-        "priceSpecification": [
-          { "@type": "UnitPriceSpecification", "name": "Launch price", "price": "19", "priceCurrency": "USD", "validThrough": "2027-01-23T23:00:00-06:00" },
-          { "@type": "UnitPriceSpecification", "price": "25", "priceCurrency": "USD", "validFrom": "2027-01-23T23:00:00-06:00" }
-        ]
-      },
-      {
-        "@type": "Offer",
-        "name": "Standard",
-        "url": "https://inboxocd.com/#pricing",
-        "priceSpecification": [
-          { "@type": "UnitPriceSpecification", "name": "Launch price", "price": "39", "priceCurrency": "USD", "validThrough": "2027-01-23T23:00:00-06:00" },
-          { "@type": "UnitPriceSpecification", "price": "59", "priceCurrency": "USD", "validFrom": "2027-01-23T23:00:00-06:00" }
-        ]
-      }
-    ]
+    "offers": {
+      "@type": "Offer",
+      "name": "Inbox OCD license",
+      "url": "https://inboxocd.com/#pricing",
+      "price": "19.99",
+      "priceCurrency": "USD"
+    }
   },
   {
     "@context": "https://schema.org",
@@ -126,11 +113,7 @@
     .plan { border: 1px solid var(--border); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; }
     .plan h3 { font-size: 1.05rem; margin-bottom: 6px; }
     .plan .price { font-size: 2rem; font-weight: 700; color: var(--text); }
-    .plan .launch-note { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
-    .plan .launch-note[hidden] { display: none; }
     .plan .once { color: var(--muted); font-size: 0.9rem; }
-    .plan .was { color: var(--muted); text-decoration: line-through; font-size: 1rem; margin-left: 6px; }
-    .plan .was[hidden] { display: none; }
     .trust { color: var(--muted); font-size: 0.9rem; margin-top: 18px; }
     .plan ul { color: var(--muted); margin: 12px 0 18px 18px; flex: 1; }
     .plan .cta { text-align: center; margin-top: 0; }
@@ -138,12 +121,6 @@
     .plan .cta.biz-second { margin-top: 10px; }
     .plan .biz-more { color: var(--muted); font-size: 0.85rem; margin-top: 12px; }
     .plan.chosen { border-color: var(--accent); background: var(--panel); }
-    .offer-note { color: var(--muted); margin-top: 14px; }
-    .offer-note[hidden] { display: none; }
-    /* Launch price note. It repeats the launch price, which is the real price at checkout, and hides when the launch ends. */
-    .sale-banner { margin-top: 16px; padding: 10px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); text-align: center; font-size: 0.95rem; }
-    .sale-banner[hidden] { display: none; }
-    .sale-banner a { color: var(--accent); font-weight: 650; white-space: nowrap; }
     /* Sell-first home page: real screenshot, what it does, why it exists. */
     .hero .dl-row { margin-top: 30px; }
     .hero .trial { color: var(--text); font-size: 0.98rem; margin-top: 16px; }
@@ -192,7 +169,6 @@
 <body>
   <!--email_off--><!-- Keeps Cloudflare from scrambling the support address: the page's security rules block the script that would unscramble it. -->
   <div class="wrap">
-    <p class="sale-banner" id="saleBanner" data-launch-only hidden><strong>Launch price:</strong> Inbox OCD for Outlook is <span data-price-launch="Outlook">$19</span> through <span data-launch-end>January 23, 2027</span>. Pay once, keep it. <a href="#pricing">See prices</a></p>
     <header>
       <img src="icon-512.png" alt="Inbox OCD icon">
       <span class="name">Inbox OCD</span>
@@ -222,7 +198,7 @@
         </div>
       </div>
       <p class="iphone-line">On iPhone? <a class="accent" href="https://apps.apple.com/us/app/inbox-ocd/id6821295529">Get Inbox OCD free on the App Store</a>. It works with Outlook, Hotmail and Microsoft 365.</p>
-      <p class="trial"><strong>Free for 14 days.</strong> No card, no account to make. <span>Then pay once, yours to keep: <span data-price="Outlook">$25</span> for Outlook<span data-launch-only hidden> at the launch price through <span data-launch-end>January 23, 2027</span> (then <span data-price-regular="Outlook">$25</span>)</span>.</span></p>
+      <p class="trial"><strong>Free for 14 days.</strong> No card, no account to make. <span>Then pay once, yours to keep: <span data-price>$19.99</span>.</span></p>
       <div class="xray-media">
         <figure class="shot">
           <img src="xray.png" width="1361" height="1613" alt="Inbox X-Ray in Inbox OCD: 78% of this inbox is noise. 184 senders are writing to you: 109 newsletters, 19 automated or receipts, 4 real people. Nothing is deleted. Undo anytime.">
@@ -306,32 +282,18 @@
       <h2>Pay once. Keep it forever.</h2>
       <p class="pricing">No subscription. Every license works on up to 3 computers and includes 12 months of updates. After that, the version you have keeps working forever. Not happy with it? Email <a href="mailto:support@inboxocd.com">support@inboxocd.com</a> within 14 days of buying for a full refund. Prices are in US dollars, and sales tax is added at checkout where it applies.</p>
       <div class="plan-row">
-        <div class="plan" id="planOutlook">
-          <p class="tag">Start here</p>
-          <h3>Outlook</h3>
-          <div><span class="price" id="priceOutlook" data-price="Outlook">$25</span><s class="was" id="wasOutlook" data-launch-only hidden data-price-regular="Outlook">$25</s> <span class="once">once</span></div>
-          <p class="launch-note" data-launch-only hidden>Launch price through <span data-launch-end>January 23, 2027</span>. Then <span data-price-regular="Outlook">$25</span>.</p>
-          <ul>
-            <li>Outlook and Microsoft 365</li>
-            <li>Everything on this page</li>
-            <li>Add Gmail later, a separate upgrade, for the difference</li>
-          </ul>
-          <p class="fine">For Mac and Windows. Try it free for 14 days first, no card.</p>
-          <a class="cta" id="buyOutlook" href="https://buy.stripe.com/3cI8wPfqkgb8aFCasV5sA02" data-ad-href="https://buy.stripe.com/5kQbJ1emge3000YeJb5sA03">Buy Outlook</a>
-        </div>
-        <div class="plan" id="planStandard">
-          <p class="tag">Gmail too</p>
-          <h3>Standard</h3>
-          <div><span class="price" id="priceStandard" data-price="Standard">$59</span><s class="was" id="wasStandard" data-launch-only hidden data-price-regular="Standard">$59</s> <span class="once">once</span></div>
-          <p class="launch-note" data-launch-only hidden>Launch price through <span data-launch-end>January 23, 2027</span>. Then <span data-price-regular="Standard">$59</span>.</p>
+        <div class="plan" id="planLicense">
+          <p class="tag">One license</p>
+          <h3>Inbox OCD</h3>
+          <div><span class="price" data-price>$19.99</span> <span class="once">once</span></div>
           <ul>
             <li>Gmail + Outlook in one inbox</li>
             <li>Everything on this page</li>
-            <li>Google Calendar: add, change and delete events</li>
+            <li>With Gmail: add, change and delete Google Calendar events</li>
           </ul>
           <p class="fine">For Mac and Windows. Try it free for 14 days first with Outlook, no card.</p>
           <p class="fine">Google is still reviewing Inbox OCD, so only a limited number of Gmail accounts can connect for now. <a class="muted" href="/gmail-setup">How connecting Gmail works</a>.</p>
-          <a class="cta" id="buyStandard" href="https://buy.stripe.com/9B65kD5PKaQOaFC58B5sA00" data-ad-href="https://buy.stripe.com/00w7sLa608IGdROasV5sA01">Buy Standard</a>
+          <a class="cta" href="#download">Download the free trial</a>
         </div>
         <div class="plan">
           <p class="tag">5 people or more</p>
@@ -345,18 +307,16 @@
             <li>One key per person, each works on up to 3 computers</li>
           </ul>
           <p class="fine">Gmail seats: Google is still reviewing Inbox OCD, so only a limited number of Gmail accounts can connect for now, and work Google accounts are often blocked until the review is done. <a class="muted" href="mailto:support@inboxocd.com">Ask us before you buy</a>.</p>
-          <!-- Business seat prices do not use the individual license launch offer. -->
           <a class="cta" id="bizOutlook" href="https://buy.stripe.com/6oU6oH91W7EC6pmfNf5sA06">Buy Outlook seats</a>
           <a class="cta biz-second" id="bizGmail" href="https://buy.stripe.com/bJe5kD0vq8IGdRO0Sl5sA07">Buy Gmail + Outlook seats</a>
           <p class="biz-more">Need more than 100 seats or an invoice? <a class="accent" href="/business">Contact us</a></p>
         </div>
       </div>
       <p class="trust" id="trustLine">Sold by Inbox OCD. Payments are processed by Stripe. Questions before you buy? Email <a class="accent" href="mailto:support@inboxocd.com">support@inboxocd.com</a>. <a class="accent" href="/terms#refunds">14-day full refund</a>. Read the <a class="accent" href="/terms">Terms of Service</a>.</p>
-      <p class="offer-note" id="offerNote" hidden></p>
       <details class="goodtoknow">
         <summary>Good to know before you download</summary>
         <p><strong>The free trial</strong> starts when you open the app and works with Outlook and Microsoft 365. No card needed.</p>
-        <p><strong>Gmail</strong> comes with Standard (Gmail + Outlook in one inbox). Already have the Outlook license? <strong>Add Gmail</strong> is a separate upgrade for Outlook license owners: open Inbox OCD, go to Settings → Plan and click Add Gmail. You pay the difference (<span data-price-regular="AddGmail">$34</span><span data-launch-only hidden>, or <span data-price-launch="AddGmail">$20</span> at the launch price through <span data-launch-end>January 23, 2027</span></span>). Google is still reviewing Inbox OCD, so only a limited number of Gmail accounts can connect for now.</p>
+        <p><strong>Gmail</strong> comes with the license. The free trial works with Outlook only. Google is still reviewing Inbox OCD, so only a limited number of Gmail accounts can connect for now.</p>
         <p><strong>On Windows</strong>, if you see &ldquo;Windows protected your PC&rdquo;, click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         <p><strong>Already have Inbox OCD?</strong> Updates arrive inside the app as usual.</p>
         <p><strong>On iPhone:</strong> <a class="accent" href="https://apps.apple.com/us/app/inbox-ocd/id6821295529">Inbox OCD for iPhone</a> is free on the App Store. It works with Outlook, Hotmail and Microsoft 365.</p>
@@ -379,7 +339,7 @@
       </div>
       <div class="card">
         <h3>Outlook and Gmail together</h3>
-        <p>With Standard (Gmail + Outlook in one inbox), one set of rules covers both. Gmail and Outlook don't share rules with each other; Inbox OCD gives you one set.</p>
+        <p>One set of rules covers Gmail and Outlook. Gmail and Outlook don't share rules with each other; Inbox OCD gives you one set.</p>
       </div>
     </section>
 
@@ -434,35 +394,12 @@
   </script>
   <script src="pricing.js"></script>
   <script>
-    // Ad links land on /?offer=<CHANNEL>. During the launch, every visitor
-    // sees the launch price; known channels keep their own Stripe codes and
-    // visitors without a known channel use the general APP codes. Prices,
-    // codes and the end date live in pricing.js, which also fills in the
-    // prices and launch notes on this page.
+    // The app links to /?plan=standard#pricing or /?plan=outlook#pricing, the
+    // names of two older licenses. Both scroll to the license and outline it.
     (function () {
-      var P = window.InboxOCDPricing;
-      if (!P || !P.isLaunch()) return;
-      var codes = P.codesFor(new URLSearchParams(location.search).get('offer'));
-      function apply(kind) {
-        var buy = document.getElementById('buy' + kind);
-        if (!buy || !buy.dataset.adHref || !codes[kind]) return;
-        // Full-price links take no codes; the ad link is the one that does.
-        buy.href = buy.dataset.adHref + '?prefilled_promo_code=' + encodeURIComponent(codes[kind]);
-      }
-      apply('Standard');
-      apply('Outlook');
-      var note = document.getElementById('offerNote');
-      note.textContent = 'Launch price applied at checkout. Ends ' + P.launchEndText + '.';
-      note.hidden = false;
-    })();
-
-    // The app links to /?plan=standard#pricing. A known plan scrolls to the
-    // pricing cards and outlines that one; anything else is ignored.
-    (function () {
-      var PLANS = { standard: 'planStandard', outlook: 'planOutlook' };
       var plan = (new URLSearchParams(location.search).get('plan') || '').toLowerCase();
-      if (!Object.prototype.hasOwnProperty.call(PLANS, plan)) return;
-      var card = document.getElementById(PLANS[plan]);
+      if (plan !== 'standard' && plan !== 'outlook') return;
+      var card = document.getElementById('planLicense');
       var pricing = document.getElementById('pricing');
       if (!card || !pricing) return;
       card.classList.add('chosen');

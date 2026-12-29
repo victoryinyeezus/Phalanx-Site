@@ -1,6 +1,6 @@
-// Every page with a price reads pricing.js. These tests load each page with
-// the clock set before and after the launch price ends (January 23, 2027)
-// and check what a reader would see. Run: node --test tests/pricing.test.mjs
+// Inbox OCD has one price for one license. Every page that shows it reads
+// pricing.js. These tests check what a reader would see, and that nothing
+// links to a checkout for an older price. Run: node --test tests/pricing.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -12,13 +12,7 @@ const read = (name) => readFileSync(new URL(name, ROOT), 'utf8');
 const PRICING_SRC = read('pricing.js');
 const P = createRequire(import.meta.url)('../pricing.js');
 
-const BEFORE = Date.UTC(2026, 10, 28, 12);        // during the launch
-// The launch ends at 11:00 PM Central on January 23, before the Stripe
-// launch codes expire (2027-01-24T05:03Z).
-const LAST_SECOND = Date.UTC(2027, 0, 24, 4, 59, 59); // 22:59:59 CST Jan 23
-const AFTER = Date.UTC(2027, 0, 24, 5);           // the moment it ends
-const STRIPE_CODES_EXPIRE = Date.parse('2027-01-24T05:03:00Z');
-const LATER = Date.UTC(2027, 5, 1);
+const NOW = Date.UTC(2026, 11, 28, 12);
 
 const PAGES = readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
 // Pages about the iPhone app. The iPhone app sells nothing, so these pages
@@ -40,24 +34,16 @@ function load(name, now, search = '') {
 const squash = (s) => s.replace(/\s+/g, ' ');
 const seen = (doc) => squash(visibleText(doc.body));
 
-test('pricing.js holds the launch and regular prices and the end date', () => {
-  assert.deepEqual(P.regular, { Outlook: 25, Standard: 59, AddGmail: 34 });
-  assert.deepEqual(P.launch, { Outlook: 19, Standard: 39, AddGmail: 20 });
-  assert.equal(P.launchEnds, Date.parse('2027-01-24T05:00:00Z'));
-  assert.ok(P.launchEnds < STRIPE_CODES_EXPIRE, 'launch must end before the Stripe codes expire');
-  assert.equal(P.isLaunch(Date.UTC(2027, 0, 24, 0)), true, 'still January 23 in the US at 00:00 UTC');
-  assert.equal(P.launchEndText, 'January 23, 2027');
-  assert.equal(P.isLaunch(LAST_SECOND), true);
-  assert.equal(P.isLaunch(AFTER), false);
-  assert.equal(P.price('Outlook', BEFORE), '$19');
-  assert.equal(P.price('Outlook', AFTER), '$25');
-  assert.equal(P.price('Standard', BEFORE), '$39');
-  assert.equal(P.price('Standard', AFTER), '$59');
-  assert.equal(P.price('AddGmail', BEFORE), '$20');
-  assert.equal(P.price('AddGmail', AFTER), '$34');
-  assert.equal(P.codesFor('reddit').Outlook, 'REDDIT19');
-  assert.equal(P.codesFor('nope'), P.codes.APP);
-  assert.equal(P.codesFor(null), P.codes.APP);
+// Checkouts for prices we no longer offer: Outlook $25 and $19, Standard $59
+// and $39, Add Gmail $34 and $20.
+const OLD_CHECKOUTS = [
+  '3cI8wPfqkgb8aFCasV5sA02', '5kQbJ1emge3000YeJb5sA03', '9B65kD5PKaQOaFC58B5sA00',
+  '00w7sLa608IGdROasV5sA01', 'fZu9ATguo7EC3daasV5sA04', 'aFa14n0vqbUSfZWeJb5sA05',
+];
+
+test('pricing.js holds one price', () => {
+  assert.equal(P.license, '19.99');
+  assert.equal(P.price(), '$19.99');
 });
 
 test('every page is well formed and its JSON-LD parses', () => {
@@ -69,30 +55,22 @@ test('every page is well formed and its JSON-LD parses', () => {
   }
 });
 
-test('every priced page loads pricing.js and its no-JS text matches it', () => {
+test('every priced page loads pricing.js and shows the one price, with or without JS', () => {
   for (const name of PRICED) {
     const doc = parse(read(name), name);
     assert.ok(doc.querySelector('script[src=pricing.js]'), name + ' loads pricing.js');
-    for (const el of doc.querySelectorAll('[data-price-regular]')) {
-      assert.equal(el.textContent, '$' + P.regular[el.getAttribute('data-price-regular')], name);
-    }
-    for (const el of doc.querySelectorAll('[data-price-launch]')) {
-      assert.equal(el.textContent, '$' + P.launch[el.getAttribute('data-price-launch')], name);
-    }
-    for (const el of doc.querySelectorAll('[data-price]')) {
-      assert.equal(el.textContent, '$' + P.regular[el.getAttribute('data-price')], name + ' shows the regular price without JS');
-    }
-    for (const el of doc.querySelectorAll('[data-launch-end]')) assert.equal(el.textContent, P.launchEndText, name);
+    const prices = doc.querySelectorAll('[data-price]');
+    assert.ok(prices.length > 0, name + ' shows the price');
+    for (const el of prices) assert.equal(el.textContent, P.price(), name);
+    for (const el of load(name, NOW).querySelectorAll('[data-price]')) assert.equal(el.textContent, P.price(), name);
   }
 });
 
 test('no page states a license price by hand outside pricing.js markup', () => {
-  // Prices in visible text must sit inside a data-price* span, except
+  // Prices in visible text must sit inside a data-price span, except
   // Business seats ($20, $45) and other companies' prices in the comparison table.
   for (const name of PRICED) {
     const doc = parse(read(name), name);
-    for (const el of doc.querySelectorAll('[data-price-regular]')) el.textContent = '';
-    for (const el of doc.querySelectorAll('[data-price-launch]')) el.textContent = '';
     for (const el of doc.querySelectorAll('[data-price]')) el.textContent = '';
     const text = squash(visibleText(doc.body));
     const left = (text.match(/\$\d+(\.\d+)?/g) || []).filter((p) => !['$20', '$45', '$10', '$30', '$4.54', '$9'].includes(p));
@@ -100,76 +78,60 @@ test('no page states a license price by hand outside pricing.js markup', () => {
   }
 });
 
-test('home page during the launch: launch prices, banner and notes show', () => {
-  for (const now of [BEFORE, LAST_SECOND]) {
-    const doc = load('index.html', now);
-    assert.equal(doc.getElementById('priceOutlook').textContent, '$19');
-    assert.equal(doc.getElementById('priceStandard').textContent, '$39');
-    assert.equal(doc.getElementById('saleBanner').hidden, false);
+test('no page mentions the old prices, the launch price or the old licenses', () => {
+  for (const name of PAGES) {
+    const html = read(name);
+    assert.doesNotMatch(html, /\$(19|25|34|39|59)(?![.\d])/, name);
+    assert.doesNotMatch(html, /launch price|precio de lanzamiento|data-launch|January 23, 2027/i, name);
+    // The terms still cover licenses people already bought, and gmail-setup
+    // and upgrade use the names the desktop app shows.
+    if (['terms.html', 'gmail-setup.html', 'upgrade.html', 'thanks.html'].includes(name)) continue;
+    assert.doesNotMatch(html, /Standard \(|Standard license|Outlook license|Add Gmail|por Standard|Buy Outlook<|Buy Standard/, name);
+  }
+});
+
+test('no page links to a checkout for an old price', () => {
+  for (const name of PAGES) {
+    for (const id of OLD_CHECKOUTS) assert.ok(!read(name).includes(id), name + ' links to ' + id);
+  }
+});
+
+test('home page: one license card at $19.99 for Gmail and Outlook', () => {
+  for (const search of ['', '?offer=IG', '?offer=bogus']) {
+    const doc = load('index.html', NOW, search);
     const text = seen(doc);
-    assert.match(text, /Launch price: Inbox OCD for Outlook is \$19 through January 23, 2027\./);
-    assert.match(text, /Then pay once, yours to keep: \$19 for Outlook at the launch price through January 23, 2027 \(then \$25\)\./);
-    // The struck-through regular price sits next to the launch price.
-    assert.equal(doc.getElementById('wasOutlook').hidden, false);
-    assert.equal(doc.getElementById('wasOutlook').textContent, '$25');
-    assert.equal(doc.getElementById('wasStandard').hidden, false);
-    assert.equal(doc.getElementById('wasStandard').textContent, '$59');
-    assert.match(text, /Launch price through January 23, 2027\. Then \$25\./);
-    assert.match(text, /Launch price through January 23, 2027\. Then \$59\./);
-    assert.match(text, /Launch price applied at checkout\. Ends January 23, 2027\./);
-    assert.doesNotMatch(text, /normally|Black Friday|Cyber Monday/i);
+    assert.match(text, /Then pay once, yours to keep: \$19\.99\./);
+    const card = squash(doc.getElementById('planLicense').textContent);
+    assert.match(card, /\$19\.99 once/);
+    assert.match(card, /Gmail \+ Outlook in one inbox/);
+    assert.match(card, /only a limited number of Gmail accounts can connect for now/);
+    assert.equal(doc.getElementById('planOutlook'), null);
+    assert.equal(doc.getElementById('planStandard'), null);
   }
 });
 
-test('home page after the launch: regular prices, no launch text', () => {
-  for (const now of [AFTER, LATER]) {
-    const doc = load('index.html', now, '?offer=IG');
-    assert.equal(doc.getElementById('priceOutlook').textContent, '$25');
-    assert.equal(doc.getElementById('priceStandard').textContent, '$59');
-    assert.equal(doc.getElementById('wasOutlook').hidden, true);
-    assert.equal(doc.getElementById('wasStandard').hidden, true);
+test('home page: the desktop app\'s two plan links both land on the one card', () => {
+  for (const plan of ['standard', 'outlook', 'STANDARD']) {
+    const doc = load('index.html', NOW, '?offer=APP&plan=' + plan);
+    assert.ok(doc.getElementById('planLicense').classList.contains('chosen'), plan);
+  }
+  assert.ok(!load('index.html', NOW, '?plan=bogus').getElementById('planLicense').classList.contains('chosen'));
+});
+
+test('Business seat buttons still go to the Business checkouts', () => {
+  const doc = load('index.html', NOW);
+  assert.equal(doc.getElementById('bizOutlook').href, 'https://buy.stripe.com/6oU6oH91W7EC6pmfNf5sA06');
+  assert.equal(doc.getElementById('bizGmail').href, 'https://buy.stripe.com/bJe5kD0vq8IGdRO0Sl5sA07');
+});
+
+test('the Add Gmail page, which the desktop app links to, sells nothing and says who to email', () => {
+  for (const search of ['', '?license=lic_0123456789abcdef01234567']) {
+    const doc = load('upgrade.html', NOW, search);
     const text = seen(doc);
-    assert.doesNotMatch(text, /launch/i);
-    assert.doesNotMatch(text, /\$19|\$39/);
-    assert.match(text, /Then pay once, yours to keep: \$25 for Outlook\./);
-    assert.equal(doc.getElementById('buyOutlook').href, 'https://buy.stripe.com/3cI8wPfqkgb8aFCasV5sA02');
-    assert.equal(doc.getElementById('buyStandard').href, 'https://buy.stripe.com/9B65kD5PKaQOaFC58B5sA00');
-  }
-});
-
-test('home page checkout links keep their launch codes per ?offer=', () => {
-  const cases = { '': 'APP', '?offer=ig': 'IG', '?offer=FB': 'FB', '?offer=xcom': 'XCOM', '?offer=TikTok': 'TIKTOK', '?offer=REDDIT': 'REDDIT', '?offer=APP': 'APP', '?offer=bogus': 'APP' };
-  for (const [search, channel] of Object.entries(cases)) {
-    const doc = load('index.html', BEFORE, search);
-    assert.equal(doc.getElementById('buyOutlook').href, 'https://buy.stripe.com/5kQbJ1emge3000YeJb5sA03?prefilled_promo_code=' + channel + '19', search);
-    assert.equal(doc.getElementById('buyStandard').href, 'https://buy.stripe.com/00w7sLa608IGdROasV5sA01?prefilled_promo_code=' + channel + '39', search);
-    // Business seats never take the launch codes.
-    assert.equal(doc.getElementById('bizOutlook').href, 'https://buy.stripe.com/6oU6oH91W7EC6pmfNf5sA06');
-    assert.equal(doc.getElementById('bizGmail').href, 'https://buy.stripe.com/bJe5kD0vq8IGdRO0Sl5sA07');
-  }
-});
-
-test('Add Gmail page flips from $20 to $34 with the same checkout links', () => {
-  const lic = 'lic_0123456789abcdef01234567';
-  let doc = load('upgrade.html', BEFORE, '?license=' + lic);
-  assert.equal(doc.getElementById('upgradePrice').textContent, '$20 (launch price, ends January 23, 2027)');
-  assert.equal(doc.getElementById('upgradeBuy').href, 'https://buy.stripe.com/aFa14n0vqbUSfZWeJb5sA05?client_reference_id=' + lic + '&prefilled_promo_code=APP20');
-  doc = load('upgrade.html', AFTER, '?license=' + lic);
-  assert.equal(doc.getElementById('upgradePrice').textContent, '$34');
-  assert.equal(doc.getElementById('upgradeBuy').href, 'https://buy.stripe.com/fZu9ATguo7EC3daasV5sA04?client_reference_id=' + lic);
-  doc = load('upgrade.html', BEFORE, '?license=nope');
-  assert.equal(doc.getElementById('bad').hidden, false);
-  assert.equal(doc.getElementById('ok').hidden, true);
-});
-
-test('guide pages show the launch price until January 23, then only the regular price', () => {
-  for (const name of PRICED.filter((n) => n !== 'index.html' && n !== 'upgrade.html')) {
-    const before = seen(load(name, BEFORE));
-    assert.match(before, /\$25 for Outlook/, name);
-    assert.match(before, /\$19 (and \$39 )?at the launch price through January 23, 2027/, name);
-    const after = seen(load(name, AFTER));
-    assert.match(after, /\$25 for Outlook/, name);
-    assert.doesNotMatch(after, /launch|\$19|\$39/i, name);
+    assert.match(text, /one license/i);
+    assert.match(text, /\$19\.99/);
+    assert.match(text, /support@inboxocd\.com/);
+    for (const a of doc.querySelectorAll('a')) assert.doesNotMatch(a.href, /stripe\.com/);
   }
 });
 
@@ -185,28 +147,16 @@ test('the same iPhone, Mac and Gmail wording on every page that has it', () => {
     if (html.includes(STORE)) assert.match(text, /free on the App Store/, name + ' says the iPhone app is free on the App Store');
     assert.doesNotMatch(text, /macOS 11\+/, name);
     for (const m of text.matchAll(/Apple silicon \(M1 or newer\)[^.]*/g)) assert.match(m[0], /macOS 11 or later/, name);
-    if (/\$59 for Standard/.test(text)) assert.match(text, /only a limited number of Gmail accounts can connect for now/, name);
-    // Standard is always "Gmail + Outlook in one inbox"; Add Gmail is the upgrade.
-    assert.doesNotMatch(text, /Gmail and Outlook (together|in one inbox)|Standard license \(Gmail and Outlook\)/, name);
-    for (const m of text.matchAll(/Standard \(([^)]*)\)/g)) assert.equal(m[1], 'Gmail + Outlook in one inbox', name);
+    // A page that sells the license for Gmail says Google limits it for now.
+    if (/Gmail \+ Outlook in one inbox/.test(text) && PRICED.includes(name) && name !== 'upgrade.html') assert.match(text, /only a limited number of Gmail accounts can connect for now/, name);
+    assert.doesNotMatch(text, /Gmail and Outlook (together|in one inbox)/, name);
   }
 });
 
 test('the home page names the shipped desktop features', () => {
-  const text = seen(load('index.html', BEFORE));
-  for (const phrase of ['Inbox X-Ray', 'New senders wait at the door', 'Follow-ups', 'Watching for', 'Accounts vault', 'Storage rescue', 'Standard (Gmail + Outlook in one inbox)', 'Add Gmail later', 'Touch ID or Windows Hello', 'clears from the clipboard', 'Every batch it files is written down in a list', 'biggest emails']) {
+  const text = seen(load('index.html', NOW));
+  for (const phrase of ['Inbox X-Ray', 'New senders wait at the door', 'Follow-ups', 'Watching for', 'Accounts vault', 'Storage rescue', 'Gmail + Outlook in one inbox', 'Touch ID or Windows Hello', 'clears from the clipboard', 'Every batch it files is written down in a list', 'biggest emails']) {
     assert.ok(text.includes(phrase), phrase);
-  }
-});
-
-test('launch-only text is hidden in the HTML, so no-JS readers never see it', () => {
-  for (const name of PAGES) {
-    const doc = parse(read(name), name);
-    for (const el of doc.querySelectorAll('[data-launch-only]')) {
-      assert.ok(el.hasAttribute('hidden'), name + ': data-launch-only without hidden');
-    }
-    // Without JavaScript, nothing about the launch shows.
-    if (PRICED.includes(name)) assert.doesNotMatch(seen(doc), /launch price|\$19|\$39/, name);
   }
 });
 
@@ -216,9 +166,9 @@ test('iPhone pages show no license price, no pricing link and skip pricing.js', 
     const html = read(name);
     const doc = parse(html, name);
     assert.equal(doc.querySelector('script[src=pricing.js]'), null, name);
-    assert.equal(doc.querySelectorAll('[data-price]').length + doc.querySelectorAll('[data-price-regular]').length + doc.querySelectorAll('[data-price-launch]').length, 0, name);
+    assert.equal(doc.querySelectorAll('[data-price]').length, 0, name);
     for (const a of doc.querySelectorAll('a')) assert.doesNotMatch(a.href, /#pricing|\/upgrade|buy\.stripe\.com/, name);
-    for (const now of [BEFORE, AFTER]) assert.doesNotMatch(seen(load(name, now)), /\$\d/, name);
+    assert.doesNotMatch(seen(load(name, NOW)), /\$\d/, name);
     for (const s of doc.querySelectorAll('script[type=application/ld+json]')) assert.doesNotMatch(s.textContent, /\$\d/, name);
   }
 });
@@ -236,7 +186,7 @@ test('App Store boxes on any page carry no license price', () => {
   }
 });
 
-test('FAQ JSON-LD states only regular prices, so it stays true after the launch', () => {
+test('FAQ JSON-LD states only the one price', () => {
   for (const name of PAGES) {
     const doc = parse(read(name), name);
     for (const s of doc.querySelectorAll('script[type=application/ld+json]')) {
@@ -245,40 +195,26 @@ test('FAQ JSON-LD states only regular prices, so it stays true after the launch'
         if (item['@type'] !== 'FAQPage') continue;
         for (const q of item.mainEntity) {
           const text = q.acceptedAnswer.text;
-          assert.doesNotMatch(text, /launch/i, name);
-          for (const m of text.matchAll(/\$(\d+)/g)) {
-            assert.ok(Object.values(P.regular).includes(Number(m[1])), name + ': ' + m[0] + ' is not a regular price');
-          }
+          for (const m of text.matchAll(/\$\d+(\.\d+)?/g)) assert.equal(m[0], P.price(), name);
         }
       }
     }
   }
 });
 
-test('home page JSON-LD offers match pricing.js prices and end date', () => {
+test('home page JSON-LD has one offer at the price in pricing.js', () => {
   const doc = parse(read('index.html'), 'index.html');
   const data = JSON.parse(doc.querySelector('script[type=application/ld+json]').textContent);
   const app = data.find((d) => d['@type'] === 'SoftwareApplication');
-  const kinds = { 'Outlook-only': 'Outlook', Standard: 'Standard' };
-  assert.equal(app.offers.length, 2);
-  for (const offer of app.offers) {
-    const kind = kinds[offer.name];
-    assert.ok(kind, offer.name);
-    const [launch, regular] = offer.priceSpecification;
-    assert.equal(Number(launch.price), P.launch[kind], offer.name);
-    assert.equal(Number(regular.price), P.regular[kind], offer.name);
-    assert.equal(Date.parse(launch.validThrough), P.launchEnds, offer.name + ' launch price valid through the end moment');
-    assert.equal(Date.parse(regular.validFrom), P.launchEnds, offer.name + ' regular starts when the launch ends');
-  }
+  assert.equal(app.offers['@type'], 'Offer');
+  assert.equal(app.offers.price, P.license);
+  assert.equal(app.offers.priceCurrency, 'USD');
 });
 
-test('price cards say who they are for, the trial, and who sells', () => {
-  const doc = load('index.html', BEFORE);
-  for (const id of ['planOutlook', 'planStandard']) {
-    assert.match(squash(doc.getElementById(id).textContent), /For Mac and Windows\. Try it free for 14 days first/, id);
-  }
-  // The trial works with Outlook only, so the Standard card says so.
-  assert.match(squash(doc.getElementById('planStandard').textContent), /For Mac and Windows\. Try it free for 14 days first with Outlook, no card\./);
+test('the price card says who they are for, the trial, and who sells', () => {
+  const doc = load('index.html', NOW);
+  // The trial works with Outlook only, so the card says so.
+  assert.match(squash(doc.getElementById('planLicense').textContent), /For Mac and Windows\. Try it free for 14 days first with Outlook, no card\./);
   const trust = squash(doc.getElementById('trustLine').textContent);
   assert.match(trust, /Sold by Inbox OCD\. Payments are processed by Stripe\./);
   assert.match(trust, /support@inboxocd\.com/);
