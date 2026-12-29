@@ -379,3 +379,23 @@ test('thanks.html lost-key form shows the server message, or a fallback', async 
   const offline = await submitLostKey(() => { throw new Error('offline'); });
   assert.match(offline.el('lostStatus').textContent, /support@inboxocd\.com/);
 });
+
+// Google caps how many Gmail accounts can connect until its review is done,
+// and work accounts are often blocked, so Gmail seats can't be sold silently.
+test('Gmail seats say Google is still reviewing the app, next to the buy button', () => {
+  for (const [name, start, end] of [['business.html', 'Gmail + Outlook</h3>', 'Buy Gmail + Outlook seats'], ['index.html', '<h3>Business</h3>', 'Need more than 100 seats']]) {
+    const page = readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+    const card = page.slice(page.indexOf(start), page.indexOf(end));
+    assert.ok(card.length > start.length, name);
+    assert.match(card, /Google is still reviewing Inbox OCD/, name);
+    assert.match(card, /work Google accounts/i, name);
+  }
+});
+
+// The privacy page says Microsoft sign-ins can stay unencrypted when the
+// computer's secure storage can't be reached.
+test('the business page does not promise more than the privacy page about sign-ins', () => {
+  const page = readFileSync(new URL('../business.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /token is locked with/);
+  assert.match(page, /when that storage is available/);
+});
