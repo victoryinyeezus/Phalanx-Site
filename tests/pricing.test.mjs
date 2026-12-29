@@ -335,3 +335,13 @@ test('the business page does not promise more than the privacy page about sign-i
   assert.doesNotMatch(page, /token is locked with/);
   assert.match(page, /when that storage is available/);
 });
+
+// index.html has no general link color, so a link in a paragraph without a
+// class falls back to the browser's dark blue on the near-black page.
+test('links in home page paragraphs carry a readable color class', () => {
+  const doc = parse(read('index.html'), 'index.html');
+  const footer = doc.querySelectorAll('footer').flatMap((f) => [...f.querySelectorAll('a')]); // colored by `footer a`
+  for (const p of doc.querySelectorAll('p')) {
+    for (const a of p.querySelectorAll('a')) if (!footer.includes(a)) assert.match(a.getAttribute('class') || '', /accent|muted|cta/, a.textContent);
+  }
+});
