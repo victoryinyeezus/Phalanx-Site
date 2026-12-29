@@ -30,6 +30,7 @@ class Element {
       get(_, key) { return self.getAttribute('data-' + String(key).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) ?? undefined; },
       set(_, key, value) { self.setAttribute('data-' + String(key).replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()), value); return true; },
     });
+    this.addEventListener = () => {}; // page scripts may listen; tests only read the page
     this.classList = {
       add: (c) => { const list = (self.getAttribute('class') || '').split(/\s+/).filter(Boolean); if (!list.includes(c)) list.push(c); self.setAttribute('class', list.join(' ')); },
       contains: (c) => (self.getAttribute('class') || '').split(/\s+/).includes(c),
